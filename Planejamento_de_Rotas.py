@@ -73,23 +73,55 @@ def visualizar_rota(grafo, rota):
 cidade = "Fortaleza, Brazil"
 grafo = obter_grafo(cidade)
 
-# Seleção de pontos de origem e destino (exemplo aleatório)
-origem = list(grafo.nodes())[10]
-destino = list(grafo.nodes())[100]
+# Definição dos pontos de origem e destino para 3 percursos específicos
+# Shopping Rio Mar para Faculdade Unifor
+origem1 = ox.distance.nearest_nodes(grafo, X=-38.4790, Y=-3.7580)  # Coordenadas do Shopping Rio Mar
+destino1 = ox.distance.nearest_nodes(grafo, X=-38.5565, Y=-3.7255)  # Coordenadas da Faculdade Unifor
 
-# Execução do algoritmo A* com heurística Euclidiana
+# Shopping Iguatemi para Shopping Benfica
+origem2 = ox.distance.nearest_nodes(grafo, X=-38.4992, Y=-3.7709)  # Coordenadas do Shopping Iguatemi
+destino2 = ox.distance.nearest_nodes(grafo, X=-38.5023, Y=-3.7586)  # Coordenadas do Shopping Benfica
+
+# Início da Beira Mar até o final da Beira Mar
+origem3 = ox.distance.nearest_nodes(grafo, X=-38.5105, Y=-3.7180)  # Coordenadas do início da Beira Mar
+destino3 = ox.distance.nearest_nodes(grafo, X=-38.5250, Y=-3.7425)  # Coordenadas do final da Beira Mar
+
+# Execução do algoritmo A* com heurística Euclidiana para os 3 percursos
 inicio = time.time()
-rota_euclidiana, nos_euclidiana = a_star(grafo, origem, destino, heuristica_euclidiana)
-tempo_euclidiana = time.time() - inicio
+rota_euclidiana1, nos_euclidiana1 = a_star(grafo, origem1, destino1, heuristica_euclidiana)
+tempo_euclidiana1 = time.time() - inicio
 
-# Execução do algoritmo A* com heurística Haversine
 inicio = time.time()
-rota_haversine, nos_haversine = a_star(grafo, origem, destino, heuristica_haversine)
-tempo_haversine = time.time() - inicio
+rota_euclidiana2, nos_euclidiana2 = a_star(grafo, origem2, destino2, heuristica_euclidiana)
+tempo_euclidiana2 = time.time() - inicio
 
-# Comparação de desempenho entre as heurísticas
-print(f"Tempo (Euclidiana): {tempo_euclidiana:.4f} s | Nós explorados: {nos_euclidiana}")
-print(f"Tempo (Haversine): {tempo_haversine:.4f} s | Nós explorados: {nos_haversine}")
+inicio = time.time()
+rota_euclidiana3, nos_euclidiana3 = a_star(grafo, origem3, destino3, heuristica_euclidiana)
+tempo_euclidiana3 = time.time() - inicio
 
-# Visualização da rota encontrada
-visualizar_rota(grafo, rota_haversine)
+# Execução do algoritmo A* com heurística Haversine para os 3 percursos
+inicio = time.time()
+rota_haversine1, nos_haversine1 = a_star(grafo, origem1, destino1, heuristica_haversine)
+tempo_haversine1 = time.time() - inicio
+
+inicio = time.time()
+rota_haversine2, nos_haversine2 = a_star(grafo, origem2, destino2, heuristica_haversine)
+tempo_haversine2 = time.time() - inicio
+
+inicio = time.time()
+rota_haversine3, nos_haversine3 = a_star(grafo, origem3, destino3, heuristica_haversine)
+tempo_haversine3 = time.time() - inicio
+
+# Comparação de desempenho entre as heurísticas para os 3 percursos
+print(f"Tempo (Euclidiana 1): {tempo_euclidiana1:.4f} s | Nós explorados 1: {nos_euclidiana1}")
+print(f"Tempo (Euclidiana 2): {tempo_euclidiana2:.4f} s | Nós explorados 2: {nos_euclidiana2}")
+print(f"Tempo (Euclidiana 3): {tempo_euclidiana3:.4f} s | Nós explorados 3: {nos_euclidiana3}")
+
+print(f"Tempo (Haversine 1): {tempo_haversine1:.4f} s | Nós explorados 1: {nos_haversine1}")
+print(f"Tempo (Haversine 2): {tempo_haversine2:.4f} s | Nós explorados 2: {nos_haversine2}")
+print(f"Tempo (Haversine 3): {tempo_haversine3:.4f} s | Nós explorados 3: {nos_haversine3}")
+
+# Visualização das rotas encontradas
+visualizar_rota(grafo, rota_haversine1)
+visualizar_rota(grafo, rota_haversine2)
+visualizar_rota(grafo, rota_haversine3)
