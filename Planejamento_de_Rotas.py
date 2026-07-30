@@ -10,7 +10,9 @@ def obter_grafo(cidade):
     grafo = ox.graph_from_place(cidade, network_type='drive')
     return grafo
 
-# Heurística Euclidiana: distância em linha reta entre dois pontos
+# Heurística Euclidiana: distância em linha reta entre dois pontos, calculada
+# sobre o grafo projetado (coordenadas em metros) para ser comparável em
+# unidade com o custo g(n), que também está em metros ('length' das arestas)
 def heuristica_euclidiana(nodo_atual, nodo_destino, grafo):
     x1, y1 = grafo.nodes[nodo_atual]['x'], grafo.nodes[nodo_atual]['y']
     x2, y2 = grafo.nodes[nodo_destino]['x'], grafo.nodes[nodo_destino]['y']
@@ -33,15 +35,24 @@ def a_star(grafo, origem, destino, heuristica):
     
     # Dicionário para armazenar o custo acumulado até cada nó
     custo_g = {origem: 0}
-    
+
+    # Conjunto de nós já finalizados (fechados), para não reprocessar
+    # o mesmo nó várias vezes quando ele aparece repetido na fila
+    visitados = set()
+
     # Contador de nós explorados
     nos_explorados = 0
-    
+
     while fila_prioridade:
         # Remove o nó com menor custo f(n) da fila de prioridade
         _, nodo_atual = heapq.heappop(fila_prioridade)
+
+        # Ignora entradas obsoletas: o nó já foi finalizado com um custo melhor
+        if nodo_atual in visitados:
+            continue
+        visitados.add(nodo_atual)
         nos_explorados += 1
-        
+
         # Verifica se chegou ao destino
         if nodo_atual == destino:
             caminho_final = []
@@ -49,19 +60,21 @@ def a_star(grafo, origem, destino, heuristica):
                 caminho_final.append(nodo_atual)
                 nodo_atual = caminho[nodo_atual]
             return caminho_final[::-1], nos_explorados  # Retorna o caminho e o número de nós explorados
-        
+
         # Exploração dos vizinhos do nó atual
         for vizinho in grafo.neighbors(nodo_atual):
+            if vizinho in visitados:
+                continue
             distancia = grafo[nodo_atual][vizinho][0]['length']  # Distância entre os nós
             novo_custo = custo_g[nodo_atual] + distancia  # Atualiza o custo g(n)
-            
+
             # Se o vizinho não foi visitado ou se encontramos um caminho mais curto
             if vizinho not in custo_g or novo_custo < custo_g[vizinho]:
                 custo_g[vizinho] = novo_custo
                 prioridade = novo_custo + heuristica(vizinho, destino, grafo)  # f(n) = g(n) + h(n)
                 heapq.heappush(fila_prioridade, (prioridade, vizinho))
                 caminho[vizinho] = nodo_atual  # Armazena o caminho percorrido
-    
+
     return None, nos_explorados  # Retorna None e a contagem de nós explorados
 
 # Função para visualizar a rota encontrada no mapa
@@ -72,6 +85,12 @@ def visualizar_rota(grafo, rota):
 # Definição da cidade
 cidade = "Fortaleza, Brazil"
 grafo = obter_grafo(cidade)
+
+# Versão projetada do grafo (coordenadas x/y em metros, não em graus).
+# Os IDs dos nós e o atributo 'length' das arestas são preservados pela
+# projeção, então ela pode ser usada apenas para calcular a heurística
+# Euclidiana em unidade compatível com o custo g(n)
+grafo_projetado = ox.project_graph(grafo)
 
 # Definição dos pontos de origem e destino para 3 percursos específicos
 # Shopping Rio Mar para Faculdade Unifor
@@ -87,16 +106,18 @@ origem3 = ox.distance.nearest_nodes(grafo, X=-38.5105, Y=-3.7180)  # Coordenadas
 destino3 = ox.distance.nearest_nodes(grafo, X=-38.5250, Y=-3.7425)  # Coordenadas do final da Beira Mar
 
 # Execução do algoritmo A* com heurística Euclidiana para os 3 percursos
+# (usa o grafo projetado para que a heurística esteja em metros, mesma
+# unidade do custo g(n))
 inicio = time.time()
-rota_euclidiana1, nos_euclidiana1 = a_star(grafo, origem1, destino1, heuristica_euclidiana)
+rota_euclidiana1, nos_euclidiana1 = a_star(grafo_projetado, origem1, destino1, heuristica_euclidiana)
 tempo_euclidiana1 = time.time() - inicio
 
 inicio = time.time()
-rota_euclidiana2, nos_euclidiana2 = a_star(grafo, origem2, destino2, heuristica_euclidiana)
+rota_euclidiana2, nos_euclidiana2 = a_star(grafo_projetado, origem2, destino2, heuristica_euclidiana)
 tempo_euclidiana2 = time.time() - inicio
 
 inicio = time.time()
-rota_euclidiana3, nos_euclidiana3 = a_star(grafo, origem3, destino3, heuristica_euclidiana)
+rota_euclidiana3, nos_euclidiana3 = a_star(grafo_projetado, origem3, destino3, heuristica_euclidiana)
 tempo_euclidiana3 = time.time() - inicio
 
 # Execução do algoritmo A* com heurística Haversine para os 3 percursos
