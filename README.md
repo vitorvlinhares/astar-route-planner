@@ -1,72 +1,55 @@
-# Planejamento de Rotas Inteligente com Busca A*
+# A* route planner
 
-Projeto que aplica o algoritmo de busca **A\*** sobre o grafo viário real de
-Fortaleza (obtido do OpenStreetMap via [OSMnx](https://osmnx.readthedocs.io/))
-para encontrar o menor caminho entre pontos de interesse da cidade.
+A* search written from scratch and run over Fortaleza's real road network
+(36,865 nodes and 96,464 edges from OpenStreetMap), compared against Dijkstra.
 
-## Propósito
+![Shortest route from Iguatemi Mall to Benfica Mall](docs/route.png)
 
-O objetivo principal é comparar o desempenho de duas heurísticas diferentes
-usadas para guiar o A*:
+## Results
 
-- **Euclidiana** — distância em linha reta, calculada sobre o grafo projetado
-  (coordenadas em metros).
-- **Haversine** — distância geodésica, que considera a curvatura da Terra
-  (calculada com `geopy.distance.geodesic`).
+Both heuristics find the same distance as Dijkstra while expanding 5 to 20 times fewer nodes.
 
-O script executa as duas heurísticas em três percursos reais de Fortaleza e
-imprime, para cada um, o tempo de execução e o número de nós explorados,
-permitindo comparar custo computacional e eficiência de exploração entre elas.
+| Route | Search | Distance (km) | Expanded nodes | Median time (ms) |
+|---|---|---:|---:|---:|
+| RioMar Mall → UNIFOR | Dijkstra | 4.96 | 3,503 | 12.8 |
+| | A* Euclidean | 4.96 | 640 | 2.0 |
+| | A* Haversine | 4.96 | 636 | 2.8 |
+| Iguatemi Mall → Benfica Mall | Dijkstra | 7.83 | 10,199 | 39.4 |
+| | A* Euclidean | 7.83 | 1,147 | 5.7 |
+| | A* Haversine | 7.83 | 1,145 | 6.2 |
+| Beira Mar, west → east | Dijkstra | 4.27 | 2,281 | 6.9 |
+| | A* Euclidean | 4.27 | 117 | 0.3 |
+| | A* Haversine | 4.27 | 117 | 0.4 |
 
-### Percursos avaliados
+Times are the median of 7 runs on one machine and will vary on yours.
 
-1. Shopping Rio Mar → Faculdade Unifor
-2. Shopping Iguatemi → Shopping Benfica
-3. Início da Beira Mar → Final da Beira Mar
+## How it works
 
-## Como funciona
+- **Euclidean** measures a straight line on a graph projected to meters.
+- **Haversine** measures the great-circle distance from latitude and longitude, using
+  the same Earth radius OSMnx uses for edge lengths.
+- **Dijkstra** is the same code with a heuristic of zero, so the comparison is fair.
+- When two intersections are joined by parallel streets, the shortest one is used.
 
-1. `obter_grafo` baixa (ou reaproveita do cache local) o grafo viário de
-   Fortaleza para veículos (`network_type='drive'`).
-2. `ox.project_graph` gera uma versão do grafo com coordenadas em metros,
-   usada apenas para a heurística Euclidiana ficar na mesma unidade do custo
-   real das arestas (`length`, em metros).
-3. `a_star` implementa a busca A* com fila de prioridade (`heapq`), mantendo
-   o custo acumulado `g(n)`, o caminho percorrido e um conjunto de nós já
-   finalizados para evitar reprocessamento.
-4. Ao final, `visualizar_rota` plota cada rota encontrada sobre o mapa com
-   `matplotlib`.
+The two heuristics expand almost the same nodes: at city scale the Earth's curvature
+barely matters, so the cheaper calculation wins.
 
-## Requisitos
-
-- Python 3.10+
-- Bibliotecas: `osmnx`, `networkx`, `geopy`, `matplotlib`
-
-Instalação:
+## Run it
 
 ```bash
-pip install osmnx networkx geopy matplotlib
+pip install -r requirements.txt
+python route_planner.py
 ```
 
-## Como executar
+It prints the table and saves the maps to `docs/`. Map data is cached in `cache/`.
+
+## Tests
 
 ```bash
-python Planejamento_de_Rotas.py
+python -m pytest
 ```
 
-- Na primeira execução, o script baixa os dados do OpenStreetMap para
-  Fortaleza (precisa de internet); execuções seguintes reaproveitam o
-  cache salvo em `cache/`.
-- Ao final, abrem-se 3 janelas de gráfico, uma por percurso — cada uma
-  trava a execução até ser fechada manualmente.
+The tests compare path lengths with NetworkX on random graphs, and cover parallel
+edges and unreachable destinations.
 
-### Saída esperada
-
-```
-Tempo (Euclidiana 1): 0.0046 s | Nós explorados 1: 1206
-Tempo (Euclidiana 2): 0.0006 s | Nós explorados 2: 172
-Tempo (Euclidiana 3): 0.0014 s | Nós explorados 3: 495
-Tempo (Haversine 1): 0.1098 s | Nós explorados 1: 1201
-Tempo (Haversine 2): 0.0153 s | Nós explorados 2: 172
-Tempo (Haversine 3): 0.0391 s | Nós explorados 3: 495
-```
+Map data © OpenStreetMap contributors, ODbL.
